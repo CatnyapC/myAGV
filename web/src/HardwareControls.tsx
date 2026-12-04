@@ -1,3 +1,4 @@
+import { useTranslation } from './language';
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ShieldCheck } from 'lucide-react';
@@ -13,6 +14,7 @@ type Props = { stations: Stations; state?: HardwareState; connected: boolean; go
   hold: (input: HeldInput) => void; stop: () => void };
 
 export function StopRecovery({ state, connected, command }: Pick<Props, 'state' | 'connected' | 'command'>) {
+  const t = useTranslation();
   const [pending, setPending] = useState(false);
   const [tooltip, setTooltip] = useState<{ top: number; left: number } | null>(null);
   const trigger = useRef<HTMLSpanElement>(null);
@@ -52,13 +54,13 @@ export function StopRecovery({ state, connected, command }: Pick<Props, 'state' 
     setTooltip(null);
   };
   const checking = pending || state.phase === 'recovering_stop';
-  const description = `Verify base, wheels and arm are stopped. Click to clear fault. Fresh feedback required; homing resets. Previous task stays stopped.\n${state.status}${state.arm_error ? ` · ${state.arm_error}` : ''}`;
+  const description = `${t('Verify base, wheels and arm are stopped. Click to clear fault. Fresh feedback required; homing resets. Previous task stays stopped.')}\n${state.status}${state.arm_error ? ` · ${state.arm_error}` : ''}`;
   return <>
-    <span className="sr-only" role="alert">Stop unconfirmed · motion locked</span>
+    <span className="sr-only" role="alert">{t("Stop unconfirmed · motion locked")}</span>
     <span ref={trigger} className="stop-recovery-trigger" tabIndex={!connected || checking ? 0 : undefined}
       aria-describedby={open ? tooltipId : undefined} onPointerEnter={showTooltip} onPointerLeave={leaveTooltip}
       onFocus={showTooltip} onBlur={() => setTooltip(null)}>
-    <Button variant="ghost" className="icon stop-recovery" aria-label={checking ? 'Validating stop' : 'Validate stop and clear fault'}
+    <Button variant="ghost" className="icon stop-recovery" aria-label={checking ? t("Validating stop") : t("Validate stop and clear fault")}
       aria-describedby={open ? tooltipId : undefined} aria-busy={checking}
       disabled={!connected || checking} onClick={async () => {
         setPending(true);
@@ -66,12 +68,13 @@ export function StopRecovery({ state, connected, command }: Pick<Props, 'state' 
         finally { setPending(false); }
       }}><ShieldCheck size={16} /></Button></span>
     {tooltip && createPortal(<div ref={popup} className="dark stop-recovery-tooltip" style={tooltip} onPointerLeave={leaveTooltip}>
-      <div id={tooltipId} role="tooltip">{checking ? 'Validating stopped hardware…' : description}</div>
+      <div id={tooltipId} role="tooltip">{checking ? t("Validating stopped hardware…") : description}</div>
     </div>, document.body)}
   </>;
 }
 
 export function HardwareControls({ stations, state, connected, goal, command, hold, stop, skipBaseAlign, onSkipBaseAlign }: Props & { skipBaseAlign: boolean; onSkipBaseAlign: (value: boolean) => void }) {
+  const t = useTranslation();
   const [mode, setMode] = useState('BASE');
   const [name, setName] = useState('');
   const [radius, setRadius] = useState(String(state?.clearance_m ?? .21));
@@ -91,59 +94,59 @@ export function HardwareControls({ stations, state, connected, goal, command, ho
     style={{ touchAction: 'none' }} onPointerDown={e => move(e, key)} onPointerUp={release}
     onPointerCancel={release} onLostPointerCapture={() => hold(null)}
     onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) { const input = { mode, key }; hold(input); void command('manual', { mode, input }); } } }}
-    onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } }} onBlur={() => hold(null)} aria-label={`Hold ${label}`}>{label}</Button>;
+    onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } }} onBlur={() => hold(null)} aria-label={`${t('Hold')} ${label}`}>{label}</Button>;
   return <details className="hardware-controls" open>
-    <summary>Hardware controls</summary>
-    <label><input type="checkbox" checked={skipBaseAlign} disabled={!idle} onChange={e => onSkipBaseAlign(e.target.checked)} /> Skip base align</label>
-    <span className="muted">Fetch and alignment tests go straight to arm alignment. Approach still runs during Fetch.</span>
-    {state?.phase === 'teleop' && <div role="status"><strong>TELEOP controls hardware</strong><p>Item Z and GOAL recording remain available. Exit TELEOP to resume WebUI motion; stopped feedback is verified automatically.</p></div>}
-    {confirmation && <div role="alertdialog" aria-label="Confirm hardware action">
+    <summary>{t("Hardware controls")}</summary>
+    <label><input type="checkbox" checked={skipBaseAlign} disabled={!idle} onChange={e => onSkipBaseAlign(e.target.checked)} /> {t("Skip base align")}</label>
+    <span className="muted">{t("Fetch and alignment tests go straight to arm alignment. Approach still runs during Fetch.")}</span>
+    {state?.phase === 'teleop' && <div role="status"><strong>{t("TELEOP controls hardware")}</strong><p>{t("Item Z and GOAL recording remain available. Exit TELEOP to resume WebUI motion; stopped feedback is verified automatically.")}</p></div>}
+    {confirmation && <div role="alertdialog" aria-label={t("Confirm hardware action")}>
       <p>{confirmation.message}</p>
       <Button disabled={confirming || !connected || !idle} onClick={async () => {
         setConfirming(true);
         try { await command(confirmation.type, confirmation.values); }
         finally { setConfirming(false); setConfirmation(null); }
-      }}>{confirming ? 'Checking…' : 'Confirm'}</Button>
-      <Button disabled={confirming} onClick={() => setConfirmation(null)}>Cancel</Button>
+      }}>{confirming ? t("Checking…") : t("Confirm")}</Button>
+      <Button disabled={confirming} onClick={() => setConfirmation(null)}>{t("Cancel")}</Button>
     </div>}
-    <span className="muted">{state ? `Driver ${state.driver_watchdog ? '✓' : '✗'} · Sensors ${state.sensors_ready ? '✓' : '✗'} · Exclusive ${state.exclusive ? '✓' : '✗'} · Pose confirmed ${state.localized ? '✓' : '✗'} · Zones ${state.zones_ready ? '✓' : '✗'}` : 'Controller unavailable'}</span>
+    <span className="muted">{state ? `${t('Driver')} ${state.driver_watchdog ? '✓' : '✗'} · ${t('Sensors')} ${state.sensors_ready ? '✓' : '✗'} · ${t('Exclusive')} ${state.exclusive ? '✓' : '✗'} · ${t('Pose confirmed')} ${state.localized ? '✓' : '✗'} · ${t('Zones')} ${state.zones_ready ? '✓' : '✗'}` : t("Controller unavailable")}</span>
     {!state?.mapping_mode && <div className="action-line">
-      <Button disabled={!idle || !goal || state?.mapping_mode} onClick={() => void command('initial_pose', { goal })}>Set pose from goal</Button>
-      <Button disabled={!idle} onClick={() => void command('confirm_localization')}>Confirm map pose</Button>
+      <Button disabled={!idle || !goal || state?.mapping_mode} onClick={() => void command('initial_pose', { goal })}>{t("Set pose from goal")}</Button>
+      <Button disabled={!idle} onClick={() => void command('confirm_localization')}>{t("Confirm map pose")}</Button>
     </div>}
-    <span className="muted">{state?.mapping_mode ? 'Live SLAM establishes the map pose automatically from fresh LiDAR and odometry.' : 'Pose confirmation is a manual check: the map marker must match the real robot position and heading. Confirmations reset when the controller restarts.'}</span>
+    <span className="muted">{state?.mapping_mode ? t("Live SLAM establishes the map pose automatically from fresh LiDAR and odometry.") : t("Pose confirmation is a manual check: the map marker must match the real robot position and heading. Confirmations reset when the controller restarts.")}</span>
     <div className="action-line">
-      <Button disabled={!idle || !state?.arm_available || !state.arm_homed || !state.transport_angles} onClick={() => void command('transport')}>Transport pose</Button>
-      <Button disabled={!idle || !state?.arm_available} onClick={() => setConfirmation({ type: 'home', message: 'Home the real arm now? Clear its full travel area.' })}>Home arm</Button>
-      <Button disabled={!idle || !state?.arm_available || state.arm_homed} onClick={() => setConfirmation({ type: 'confirm_homed', message: 'Confirm the arm has already completed homing since power-on?' })}>{state?.arm_homed ? 'Arm homed ✓' : 'Already homed'}</Button>
+      <Button disabled={!idle || !state?.arm_available || !state.arm_homed || !state.transport_angles} onClick={() => void command('transport')}>{t("Transport pose")}</Button>
+      <Button disabled={!idle || !state?.arm_available} onClick={() => setConfirmation({ type: 'home', message: t("Home the real arm now? Clear its full travel area.") })}>{t("Home arm")}</Button>
+      <Button disabled={!idle || !state?.arm_available || state.arm_homed} onClick={() => setConfirmation({ type: 'confirm_homed', message: t("Confirm the arm has already completed homing since power-on?") })}>{state?.arm_homed ? t("Arm homed ✓") : t("Already homed")}</Button>
     </div>
-    <span className="muted">P340 {state?.arm_angles?.map(v => `${v.toFixed(1)}°`).join(' / ') || state?.arm_error || 'Feedback unavailable'}</span>
-    <label className="setting-row">Manual mode<select value={mode} disabled={!idle} onChange={e => { hold(null); setMode(e.target.value); }}>
-      {['BASE', 'ARM', 'PICKUP'].map(v => <option key={v}>{v}</option>)}
+    <span className="muted">P340 {state?.arm_angles?.map(v => `${v.toFixed(1)}°`).join(' / ') || state?.arm_error || t("Feedback unavailable")}</span>
+    <label className="setting-row">{t("Manual mode")}<select value={mode} disabled={!idle} onChange={e => { hold(null); setMode(e.target.value); }}>
+      {['BASE', 'ARM', 'PICKUP'].map(v => <option key={v} value={v}>{t(v)}</option>)}
     </select></label>
-    <span className="muted">Hold with pointer to move. Release to stop. Manual base driving bypasses no-go planning; watch the robot.</span>
-    <div className="action-line">{mode !== 'ARM' && [['forward','Forward'],['back','Back'],['ccw','↶'],['cw','↷'], ...(mode === 'BASE' ? [['left','Left'],['right','Right']] : [])].map(([key,label]) => button(key,label))}</div>
+    <span className="muted">{t("Hold with pointer to move. Release to stop. Manual base driving bypasses no-go planning; watch the robot.")}</span>
+    <div className="action-line">{mode !== 'ARM' && [['forward',t("Forward")],['back',t("Back")],['ccw','↶'],['cw','↷'], ...(mode === 'BASE' ? [['left',t("Left")],['right',t("Right")]] : [])].map(([key,label]) => button(key,label))}</div>
     <div className="action-line">{mode !== 'BASE' && ['X+','X-','Y+','Y-','Z+','Z-'].map(key => button(key,key))}</div>
-    {mode === 'PICKUP' && <span className="muted">Face forward at J1=90°: X forward/back, Y left/right, Z up/down.</span>}
+    {mode === 'PICKUP' && <span className="muted">{t("Face forward at J1=90°: X forward/back, Y left/right, Z up/down.")}</span>}
     <div className="action-line">
-      <Button disabled={!idle || !state?.arm_homed} onClick={() => void command('gripper', { value: 100 })}>Open gripper</Button>
-      <Button disabled={!idle || !state?.arm_homed} onClick={() => void command('gripper', { value: 0 })}>Close gripper</Button>
+      <Button disabled={!idle || !state?.arm_homed} onClick={() => void command('gripper', { value: 100 })}>{t("Open gripper")}</Button>
+      <Button disabled={!idle || !state?.arm_homed} onClick={() => void command('gripper', { value: 0 })}>{t("Close gripper")}</Button>
     </div>
-    <label className="setting-row">Folded clearance radius (m)<input type="number" min=".15" max="1" step=".01" value={radius} disabled={!idle} onChange={e => { setRadius(e.target.value); setMeasured(false); }} /></label>
-    <label><input type="checkbox" checked={measured} disabled={!idle} onChange={e => setMeasured(e.target.checked)} /> Arm folded; measured radius encloses base, arm and payload</label>
-    <Button disabled={!idle || !state?.arm_homed || !measured} onClick={() => void command('transport_record', { clearance_m: Number(radius), measured })}>Record transport pose</Button>
-    <label className="setting-row">Station name<input value={name} maxLength={100} disabled={!idle} onChange={e => setName(e.target.value)} /></label>
+    <label className="setting-row">{t("Folded clearance radius (m)")}<input type="number" min=".15" max="1" step=".01" value={radius} disabled={!idle} onChange={e => { setRadius(e.target.value); setMeasured(false); }} /></label>
+    <label><input type="checkbox" checked={measured} disabled={!idle} onChange={e => setMeasured(e.target.checked)} /> {t("Arm folded; measured radius encloses base, arm and payload")}</label>
+    <Button disabled={!idle || !state?.arm_homed || !measured} onClick={() => void command('transport_record', { clearance_m: Number(radius), measured })}>{t("Record transport pose")}</Button>
+    <label className="setting-row">{t("Station name")}<input value={name} maxLength={100} disabled={!idle} onChange={e => setName(e.target.value)} /></label>
     <Button disabled={!idle || !state?.arm_homed || !state?.localized || !name.trim()} onClick={() => {
       const previous = stations[name.trim()];
       const values = { name: name.trim(), overwrite: Boolean(previous), expected_station: previous };
-      if (previous) setConfirmation({ type: 'teach', values, message: 'Overwrite this station with the current base and arm pose? Linked items will need reconfirmation.' });
+      if (previous) setConfirmation({ type: 'teach', values, message: t("Overwrite this station with the current base and arm pose? Linked items will need reconfirmation.") });
       else void command('teach', values);
-    }}>Teach current base + arm pose</Button>
+    }}>{t("Teach current base + arm pose")}</Button>
     {(review || holding) && <div role="alert">
-      <strong>{review ? 'Inspect live arm camera; align before grasp' : 'Inspect live arm camera; verify object held'}</strong>
+      <strong>{review ? t("Inspect live arm camera; align before grasp") : t("Inspect live arm camera; verify object held")}</strong>
       {review && <div className="action-line">{['X+', 'X-', 'Y+', 'Y-', 'Z+', 'Z-'].map(key => <Button key={key} onClick={() => void command('align_step', { axis: key[0], direction: key[1] === '+' ? 1 : -1 })}>{key} 1 mm</Button>)}</div>}
-      <Button disabled={!connected} onClick={() => void command('confirm', { stage: state?.phase, task_id: state?.task_id })}>{review ? 'Confirm grasp alignment' : 'Confirm possession and return'}</Button>
-      <Button variant="danger" onClick={stop}>Abort / STOP</Button>
+      <Button disabled={!connected} onClick={() => void command('confirm', { stage: state?.phase, task_id: state?.task_id })}>{review ? t("Confirm grasp alignment") : t("Confirm possession and return")}</Button>
+      <Button variant="danger" onClick={stop}>{t("Abort / STOP")}</Button>
     </div>}
   </details>;
 }

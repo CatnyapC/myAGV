@@ -1,8 +1,10 @@
+import { useTranslation } from './language';
 import { useEffect, useState } from 'react';
 import { Battery } from 'lucide-react';
 import { api } from './api';
 
 export function BatteryStatus() {
+  const t = useTranslation();
   const [voltage, setVoltage] = useState<number | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -18,7 +20,7 @@ export function BatteryStatus() {
     const timer = setInterval(() => void refresh(), 60_000);
     return () => { clearInterval(timer); controller.abort(); };
   }, []);
-  return <output className="battery-status" aria-label="Battery voltage" title="Highest battery pack voltage · refreshes every 60 seconds">
-    <Battery size={16} aria-hidden="true" /><span>{voltage === null ? 'Unavailable' : `${voltage.toFixed(1)} V`}</span>
+  return <output className="battery-status" aria-label={t("Battery voltage")} title={t("Highest battery pack voltage · refreshes every 60 seconds")}>
+    <Battery size={16} aria-hidden="true" /><span>{voltage === null ? t("Unavailable") : `${voltage.toFixed(1)} V`}</span>
   </output>;
 }

@@ -1,3 +1,4 @@
+import { LanguageMenu, useTranslation } from './language';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
@@ -41,6 +42,7 @@ const REQUEST_EXAMPLES = [
 ];
 
 export function App() {
+  const t = useTranslation();
   const [llmToolbar, setLlmToolbar] = useState<HTMLSpanElement | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [connected, setConnected] = useState(false);
@@ -119,22 +121,22 @@ export function App() {
   const selectedItem = photos?.items.find(i => i.id === selectedItemId);
   const selectedLocation = photos?.locations?.find(location => location.item_id === selectedItemId);
   const frontGoal = photos?.photos.find(p => p.id === selectedItem?.grasp_goal?.front);
-  const approachReasons = [...(!connected ? ['UI disconnected'] : hardwareBlocks(state?.hardware, false)),
-    ...(!selectedLocation || selectedLocation.confidence < .7 ? ['Select a confident item position'] : []),
-    ...(!frontGoal?.available ? ['Save final GOAL front camera'] : []),
-    ...(state?.llm?.status !== 'configured' ? ['Configure LLM'] : []), ...(!state?.cameras?.front ? ['Fresh front camera required'] : []),
-    ...(!state?.hardware?.item_approach_available ? ['Restart robot controller to enable approach'] : []),
-    ...(busy ? ['Current request running'] : [])];
-  const hardwareReasons = !connected ? ['UI disconnected'] : hardwareBlocks(state?.hardware);
-  const goReasons = [...(!connected ? ['UI disconnected'] : hardwareBlocks(state?.hardware, false)), ...(!goalValid ? ['Choose a goal on the map or enter X/Y/heading'] : []), ...(busy ? ['Current request running'] : [])];
+  const approachReasons = [...(!connected ? [t("UI disconnected")] : hardwareBlocks(state?.hardware, false).map(t)),
+    ...(!selectedLocation || selectedLocation.confidence < .7 ? [t("Select a confident item position")] : []),
+    ...(!frontGoal?.available ? [t("Save final GOAL front camera")] : []),
+    ...(state?.llm?.status !== 'configured' ? [t("Configure LLM")] : []), ...(!state?.cameras?.front ? [t("Fresh front camera required")] : []),
+    ...(!state?.hardware?.item_approach_available ? [t("Restart robot controller to enable approach")] : []),
+    ...(busy ? [t("Current request running")] : [])];
+  const hardwareReasons = !connected ? [t("UI disconnected")] : hardwareBlocks(state?.hardware).map(t);
+  const goReasons = [...(!connected ? [t("UI disconnected")] : hardwareBlocks(state?.hardware, false).map(t)), ...(!goalValid ? [t("Choose a goal on the map or enter X/Y/heading")] : []), ...(busy ? [t("Current request running")] : [])];
   const pickupPhoto = photos?.photos.find(p => p.id === selectedItem?.grasp_goal?.arm);
   const fetchReasons = [...hardwareReasons, ...approachReasons.filter(reason => !hardwareReasons.includes(reason)),
-    ...(!selectedItem?.reference_photo_id ? ['Upload an item reference photo'] : []),
-    ...(!selectedItem?.grasp_goal_ready || pickupPhoto?.kind !== 'observation' || !pickupPhoto.arm_angles_deg?.length ? ['Save an arm calibration GOAL with measured pose'] : []),
-    ...(selectedItem?.grasp_z_mm === undefined ? ['Save the item grasp height'] : []),
-    ...(selectedItem?.calibration_z_mm !== undefined && selectedItem.grasp_z_mm !== undefined && selectedItem.calibration_z_mm <= selectedItem.grasp_z_mm + 1 ? ['Calibration GOAL must be above grasp height'] : []),
-    ...(!state?.hardware?.map_fetch_available ? ['Restart robot controller to enable map-guided Fetch'] : []),
-    ...(!state?.cameras?.arm ? ['Arm camera unavailable'] : [])];
+    ...(!selectedItem?.reference_photo_id ? [t("Upload an item reference photo")] : []),
+    ...(!selectedItem?.grasp_goal_ready || pickupPhoto?.kind !== 'observation' || !pickupPhoto.arm_angles_deg?.length ? [t("Save an arm calibration GOAL with measured pose")] : []),
+    ...(selectedItem?.grasp_z_mm === undefined ? [t("Save the item grasp height")] : []),
+    ...(selectedItem?.calibration_z_mm !== undefined && selectedItem.grasp_z_mm !== undefined && selectedItem.calibration_z_mm <= selectedItem.grasp_z_mm + 1 ? [t("Calibration GOAL must be above grasp height")] : []),
+    ...(!state?.hardware?.map_fetch_available ? [t("Restart robot controller to enable map-guided Fetch")] : []),
+    ...(!state?.cameras?.arm ? [t("Arm camera unavailable")] : [])];
 
   useEffect(() => {
     if (connected && navigation?.status) log(navigation.status, state?.phase === 'fault' ? 'error' : 'info', 'Task');
@@ -449,7 +451,7 @@ export function App() {
     const live = state?.cameras?.[camera];
     return live ?
       <div className="stored-photo"><img src={live.url} alt={`Live ${camera} camera`} /></div> :
-      <div className="camera-body"><Camera size={26} strokeWidth={1} /><span>Camera unavailable</span></div>;
+      <div className="camera-body"><Camera size={26} strokeWidth={1} /><span>{t("Camera unavailable")}</span></div>;
   }
   function startDrawing() { setSelected(null); setDraft([]); setDrawing(true); setLayoutEditing(false); }
   function resetLayout() {
@@ -501,9 +503,9 @@ export function App() {
     const defaults = DEFAULT_LAYOUT.find(item => item.id === id)!;
     return <div key={id} className={`grid-stack-item ${maximized === id ? 'maximized' : ''}`} gs-id={id}
       gs-x={defaults.x} gs-y={defaults.y} gs-w={defaults.w} gs-h={defaults.h} gs-min-w={defaults.minW} gs-min-h={defaults.minH}>
-      <section className="grid-stack-item-content panel" aria-label={names[id]}>
-        <header className="panel-header"><span className="panel-title">{names[id]}</span><div className="panel-tools">{tools}
-          <Button variant="ghost" className="icon" aria-label={`${maximized === id ? 'Restore' : 'Maximize'} ${names[id]}`}
+      <section className="grid-stack-item-content panel" aria-label={t(names[id])}>
+        <header className="panel-header"><span className="panel-title">{t(names[id])}</span><div className="panel-tools">{tools}
+          <Button variant="ghost" className="icon" aria-label={`${maximized === id ? t("Restore") : t("Maximize")} ${t(names[id])}`}
             onClick={() => setMaximized(maximized === id ? null : id)}>{maximized === id ? <Shrink size={15} /> : <Expand size={15} />}</Button>
         </div></header>{content}
       </section>
@@ -512,54 +514,55 @@ export function App() {
 
   return <div className="dark app">
     <header className="topbar">
-      <Dropdown.Root><Dropdown.Trigger asChild><Button variant="ghost" className="icon" aria-label="Open navigation"><Menu size={18} /></Button></Dropdown.Trigger>
+      <Dropdown.Root><Dropdown.Trigger asChild><Button variant="ghost" className="icon" aria-label={t("Open navigation")}><Menu size={18} /></Button></Dropdown.Trigger>
         <Dropdown.Portal><Dropdown.Content className="menu" align="start" sideOffset={6}>
-          <Dropdown.Item className="menu-item" onSelect={() => { setSettingsOpen(true); }}><Settings2 size={16} /> Settings</Dropdown.Item>
-          <Dropdown.Item className="menu-item" disabled={!canEdit || busy || !photos} onSelect={() => setPhotoMode('import')}><Camera size={16} /> Import reference photo</Dropdown.Item>
-          <Dropdown.Item className="menu-item" disabled={!canLayout} onSelect={() => setLayoutEditing(v => !v)}><LayoutGrid size={16} /> {layoutEditing ? 'Lock layout' : 'Edit layout'}</Dropdown.Item>
-          <Dropdown.Item className="menu-item" disabled={!canLayout} onSelect={resetLayout}><RotateCcw size={16} /> Restore default layout</Dropdown.Item>
+          <Dropdown.Item className="menu-item" onSelect={() => { setSettingsOpen(true); }}><Settings2 size={16} /> {t("Settings")}</Dropdown.Item>
+          <Dropdown.Item className="menu-item" disabled={!canEdit || busy || !photos} onSelect={() => setPhotoMode('import')}><Camera size={16} /> {t("Import reference photo")}</Dropdown.Item>
+          <Dropdown.Item className="menu-item" disabled={!canLayout} onSelect={() => setLayoutEditing(v => !v)}><LayoutGrid size={16} /> {layoutEditing ? t("Lock layout") : t("Edit layout")}</Dropdown.Item>
+          <Dropdown.Item className="menu-item" disabled={!canLayout} onSelect={resetLayout}><RotateCcw size={16} /> {t("Restore default layout")}</Dropdown.Item>
         </Dropdown.Content></Dropdown.Portal>
       </Dropdown.Root>
-      <strong className="brand">MYAGV CONTROL</strong><span className="demo-tag">{state?.demo === false ? 'HARDWARE' : 'DEMO'}</span>
-      <span className={`connection ${connected ? 'online' : ''}`}>{connected ? 'Connected' : 'Offline'}</span>
+      <strong className="brand">MYAGV CONTROL</strong><span className="demo-tag">{state?.demo === false ? t("HARDWARE") : t("DEMO")}</span>
+      <span className={`connection ${connected ? 'online' : ''}`}>{connected ? t("Connected") : t("Offline")}</span>
+      <LanguageMenu />
       <BatteryStatus />
-      <Button variant="danger" onClick={() => void stop()} className="stop">STOP</Button>
+      <Button variant="danger" onClick={() => void stop()} className="stop">{t("STOP")}</Button>
     </header>
     <div className="workspace" ref={workspaceHost}>
     <main className={`grid-stack ${layoutEditing ? 'layout-editing' : ''}`} ref={gridHost}>
       {panel('map', <>
         <LogPanel entries={logs} onClear={() => setLogs([])} />
         <div className="map-tools">
-          {state?.demo === false && <label className="muted obstacle-filter"><span>Filter small obstacles · {Math.round((obstacleSize ?? state.hardware?.small_obstacle_m ?? .15)*100)} cm</span>
-            <input aria-label="Filter small obstacles" type="range" min="0" max="0.5" step="0.01"
+          {state?.demo === false && <label className="muted obstacle-filter"><span>{t("Filter small obstacles ·")} {Math.round((obstacleSize ?? state.hardware?.small_obstacle_m ?? .15)*100)} cm</span>
+            <input aria-label={t("Filter small obstacles")} type="range" min="0" max="0.5" step="0.01"
               disabled={!canEdit || busy || state.hardware?.phase !== 'idle'} value={obstacleSize ?? state.hardware?.small_obstacle_m ?? .15}
               onChange={e => setObstacleSize(Number(e.target.value))}
               onPointerUp={e => { void hardwareCommand('obstacle_filter', { minimum_m: Number(e.currentTarget.value) }); }}
               onKeyUp={e => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) void hardwareCommand('obstacle_filter', { minimum_m: Number(e.currentTarget.value) }); }} />
           </label>}
-          {drawing && <span className="muted">{draft.length < 2 ? 'Select two corners' : 'Preview'}</span>}
+          {drawing && <span className="muted">{draft.length < 2 ? t("Select two corners") : t("Preview")}</span>}
           <div className="toolbar-actions">
-            {state?.demo === false && <Button disabled={!canEdit || busy} onClick={() => setResetMapOpen(true)}><RotateCcw size={14} /> Reset map</Button>}
-            {drawing && <><Button variant="default" disabled={draft.length !== 2 || busy || !canEdit} onClick={() => void command('zone_add')}>Save</Button>
-              <Button onClick={() => { setDrawing(false); setDraft([]); }}>Cancel</Button></>}
-            {selected && !drawing && <Button disabled={!canEdit || busy} onClick={() => void command('zone_delete')}><Trash2 size={14} /> Delete</Button>}
-            <Button variant="ghost" className="icon" aria-label="Fit map" onClick={() => setFitVersion(v => v + 1)}><Crosshair size={16} /></Button>
-            <Dropdown.Root><Dropdown.Trigger asChild><Button variant="ghost" className="icon" aria-label="Map actions"><MoreHorizontal size={18} /></Button></Dropdown.Trigger>
+            {state?.demo === false && <Button disabled={!canEdit || busy} onClick={() => setResetMapOpen(true)}><RotateCcw size={14} /> {t("Reset map")}</Button>}
+            {drawing && <><Button variant="default" disabled={draft.length !== 2 || busy || !canEdit} onClick={() => void command('zone_add')}>{t("Save")}</Button>
+              <Button onClick={() => { setDrawing(false); setDraft([]); }}>{t("Cancel")}</Button></>}
+            {selected && !drawing && <Button disabled={!canEdit || busy} onClick={() => void command('zone_delete')}><Trash2 size={14} /> {t("Delete")}</Button>}
+            <Button variant="ghost" className="icon" aria-label={t("Fit map")} onClick={() => setFitVersion(v => v + 1)}><Crosshair size={16} /></Button>
+            <Dropdown.Root><Dropdown.Trigger asChild><Button variant="ghost" className="icon" aria-label={t("Map actions")}><MoreHorizontal size={18} /></Button></Dropdown.Trigger>
               <Dropdown.Portal><Dropdown.Content className="menu" align="end" sideOffset={5}>
-                <Dropdown.Item className="menu-item" disabled={!canEdit || !packet || busy} onSelect={startDrawing}><Square size={15} /> No-go zone</Dropdown.Item>
-                <Dropdown.Item className="menu-item" disabled={!navigation} onSelect={() => setFocusRobotVersion(v => v + 1)}><Crosshair size={15} /> Fit robot</Dropdown.Item>
-                <Dropdown.CheckboxItem className="menu-item" disabled={!costmapReady} checked={showCostmap} onCheckedChange={setShowCostmap}><Square size={15} /> Global costmap {showCostmap ? '✓' : ''}</Dropdown.CheckboxItem>
-                <Dropdown.Item className="menu-item" disabled={!state?.demo || !canEdit || busy} onSelect={() => void simulationCommand('demo_reset')}><RotateCcw size={15} /> Reset demo pose</Dropdown.Item>
-                <Dropdown.Item className="menu-item" onSelect={() => setSettingsOpen(true)}><Settings2 size={15} /> Settings</Dropdown.Item>
+                <Dropdown.Item className="menu-item" disabled={!canEdit || !packet || busy} onSelect={startDrawing}><Square size={15} /> {t("No-go zone")}</Dropdown.Item>
+                <Dropdown.Item className="menu-item" disabled={!navigation} onSelect={() => setFocusRobotVersion(v => v + 1)}><Crosshair size={15} /> {t("Fit robot")}</Dropdown.Item>
+                <Dropdown.CheckboxItem className="menu-item" disabled={!costmapReady} checked={showCostmap} onCheckedChange={setShowCostmap}><Square size={15} /> {t("Global costmap")} {showCostmap ? '✓' : ''}</Dropdown.CheckboxItem>
+                <Dropdown.Item className="menu-item" disabled={!state?.demo || !canEdit || busy} onSelect={() => void simulationCommand('demo_reset')}><RotateCcw size={15} /> {t("Reset demo pose")}</Dropdown.Item>
+                <Dropdown.Item className="menu-item" onSelect={() => setSettingsOpen(true)}><Settings2 size={15} /> {t("Settings")}</Dropdown.Item>
               </Dropdown.Content></Dropdown.Portal>
             </Dropdown.Root>
           </div>
-          {drawing && <details className="coordinate-editor"><summary>Coordinates · view meters</summary>
+          {drawing && <details className="coordinate-editor"><summary>{t("Coordinates · view meters")}</summary>
             <div className="coordinate-row">{['U1', 'V1', 'U2', 'V2'].map((label, i) => <label key={label}>{label}<input type="number" step="0.05"
               value={keyboardCorners[i]} onChange={e => setKeyboardCorners(v => v.map((item, n) => n === i ? e.target.value : item))} /></label>)}
               <Button disabled={!keyboardCorners.every(v => v.trim() !== '' && Number.isFinite(Number(v)))} onClick={() => {
                 const [u1, v1, u2, v2] = keyboardCorners.map(Number); setDraft([[v1, u1], [v2, u2]]);
-              }}>Preview</Button>
+              }}>{t("Preview")}</Button>
             </div>
           </details>}
         </div>
@@ -568,98 +571,98 @@ export function App() {
           navigation={navigation} goal={goal} connected={connected} showCostmap={showCostmap} focusRobotVersion={focusRobotVersion}
           photos={photos?.photos ?? []} selectedPhotoId={selectedPhotoId} onPhoto={selectPhoto}
           locations={photos?.locations ?? []} onLocation={location => void selectLocation(location)}
-          onGoal={previewGoal} /> : <div className="empty">Loading map…</div>}
+          onGoal={previewGoal} /> : <div className="empty">{t("Loading map…")}</div>}
         <div className="action-line"><Button disabled={!canEdit || busy || !photos || (!state?.demo && (!state?.hardware?.localized || !state?.cameras?.front))}
-          title="Capture here and estimate item map positions."
-          onClick={() => void capture('front', true)}><Camera size={15} /> Manual Item Update</Button></div>
-      </>, state?.demo === false && <Button title="Publish and save the latest LiDAR map"
+          title={t("Capture here and estimate item map positions.")}
+          onClick={() => void capture('front', true)}><Camera size={15} /> {t("Manual Item Update")}</Button></div>
+      </>, state?.demo === false && <Button title={t("Publish and save the latest LiDAR map")}
         disabled={!connected || busy || (state.phase !== 'idle' && state.phase !== 'update_paused')}
-        onClick={() => void hardwareCommand('map_refresh', { task_id: state.hardware?.task_id })}>Refresh LiDAR map</Button>)}
-      {panel('front', storedCamera('front'), <Button variant="ghost" className="icon" aria-label="Capture front observation" title="Capture front observation" disabled={!canEdit || busy || !photos || (!state?.demo && !state?.hardware?.localized)} onClick={() => void capture('front')}><Camera size={15} /></Button>)}
-      {panel('arm', storedCamera('arm'), <Button variant="ghost" className="icon" aria-label="Capture arm observation" title="Capture arm observation" disabled={!canEdit || busy || !photos || (!state?.demo && !state?.hardware?.localized)} onClick={() => void capture('arm')}><Camera size={15} /></Button>)}
+        onClick={() => void hardwareCommand('map_refresh', { task_id: state.hardware?.task_id })}>{t("Refresh LiDAR map")}</Button>)}
+      {panel('front', storedCamera('front'), <Button variant="ghost" className="icon" aria-label={t("Capture front observation")} title={t("Capture front observation")} disabled={!canEdit || busy || !photos || (!state?.demo && !state?.hardware?.localized)} onClick={() => void capture('front')}><Camera size={15} /></Button>)}
+      {panel('arm', storedCamera('arm'), <Button variant="ghost" className="icon" aria-label={t("Capture arm observation")} title={t("Capture arm observation")} disabled={!canEdit || busy || !photos || (!state?.demo && !state?.hardware?.localized)} onClick={() => void capture('arm')}><Camera size={15} /></Button>)}
       {panel('operate', <div className="operate-pages"><div className="operate-body" inert={Boolean(photoMode)} aria-hidden={Boolean(photoMode)}>
-        <label className="subheading" htmlFor="item-request">REQUEST</label>
+        <label className="subheading" htmlFor="item-request">{t("REQUEST")}</label>
         <form className="request-row" onSubmit={event => { event.preventDefault(); void resolveRequest(); }}>
-          <input id="item-request" value={requestText} maxLength={500} placeholder="Bring me the red cup" disabled={!canEdit || busy}
+          <input id="item-request" value={requestText} maxLength={500} placeholder={t("Bring me the red cup")} disabled={!canEdit || busy}
             onChange={event => updateRequest(event.target.value)} />
-          <Button type="submit" variant="default" className="icon" aria-label={resolutionRequest.current ? 'Resolving…' : 'Resolve'} title="Resolve" aria-busy={Boolean(resolutionRequest.current)}
+          <Button type="submit" variant="default" className="icon" aria-label={resolutionRequest.current ? t("Resolving…") : t("Resolve")} title={t("Resolve")} aria-busy={Boolean(resolutionRequest.current)}
             disabled={!canEdit || busy || !photos || !requestText.trim() || state?.llm?.status !== 'configured' || settingsDirty || settingsSaving || Boolean(saveError)}>{resolutionRequest.current ? <LoaderCircle size={16} /> : <Search size={16} />}</Button>
-          <Button type="button" variant="ghost" className="icon" aria-label="Random Japanese request" title="Random Japanese request" disabled={!canEdit || busy}
+          <Button type="button" variant="ghost" className="icon" aria-label={t("Random Japanese request")} title={t("Random Japanese request")} disabled={!canEdit || busy}
             onClick={() => updateRequest(REQUEST_EXAMPLES[Math.floor(Math.random() * REQUEST_EXAMPLES.length)])}><Dice5 size={16} /></Button>
         </form>
-        {state?.llm?.status !== 'configured' && <span className="muted">LLM {state?.llm?.status === 'unavailable' ? 'unavailable' : 'not configured'}</span>}
+        {state?.llm?.status !== 'configured' && <span className="muted">LLM {state?.llm?.status === 'unavailable' ? t('unavailable') : t("not configured")}</span>}
         {resolution?.status === 'ambiguous' && <div className="resolution-result">
-          <span className="muted">Choose item</span>
+          <span className="muted">{t("Choose item")}</span>
           <div className="candidate-list">{resolution.item_ids.map(id => <Button key={id} disabled={!canEdit || busy} onClick={() => selectItem(id)}>{photos?.items.find(i => i.id === id)?.name}</Button>)}</div>
         </div>}
-        <label className="subheading" htmlFor="item-select">ITEM</label>
+        <label className="subheading" htmlFor="item-select">{t("ITEM")}</label>
         <div className="request-row">
-          <select id="item-select" value={selectedItemId} disabled={busy} onChange={e => selectItem(e.target.value)}><option value="">All photos</option>{photos?.items.map(i => <option value={i.id} key={i.id}>{i.name}</option>)}</select>
-          <Button variant="ghost" className="icon" style={{ color: 'var(--orange-11)' }} aria-label="Import reference photo" title="Import reference photo"
+          <select id="item-select" value={selectedItemId} disabled={busy} onChange={e => selectItem(e.target.value)}><option value="">{t("All photos")}</option>{photos?.items.map(i => <option value={i.id} key={i.id}>{i.name}</option>)}</select>
+          <Button variant="ghost" className="icon" style={{ color: 'var(--orange-11)' }} aria-label={t("Import reference photo")} title={t("Import reference photo")}
             disabled={!canEdit || busy || !photos} onClick={() => setPhotoMode('import')}><Plus size={18} /></Button>
         </div>
         <div className="photo-list">{photos?.photos.length ? [...photos.photos].reverse().filter(p => !selectedItemId || p.item_id === selectedItemId).map(p =>
-          <button key={p.id} className={`zone-row ${p.id === selectedPhotoId ? 'selected' : ''}`} onClick={() => selectPhoto(p.id)} title={p.kind === 'reference' ? 'Phone reference · no map point' : 'Captured base observation pose'}>
-            <Camera size={14} /><span>{photos.items.find(i => i.id === p.item_id)?.name ?? 'Unlabelled'}</span><span className="row-end">{p.kind === 'reference' ? 'Reference' : p.current === false ? 'History' : p.camera_id}</span>
-          </button>) : <span className="muted">No photos</span>}</div>
+          <button key={p.id} className={`zone-row ${p.id === selectedPhotoId ? 'selected' : ''}`} onClick={() => selectPhoto(p.id)} title={p.kind === 'reference' ? t("Phone reference · no map point") : t("Captured base observation pose")}>
+            <Camera size={14} /><span>{photos.items.find(i => i.id === p.item_id)?.name ?? t("Unlabelled")}</span><span className="row-end">{p.kind === 'reference' ? t("Reference") : p.current === false ? t("History") : p.camera_id}</span>
+          </button>) : <span className="muted">{t("No photos")}</span>}</div>
         {selectedItem && selectedPhoto?.item_id === selectedItem.id && <div className="item-photo"><StoredPhoto key={selectedPhoto.id} photo={selectedPhoto} onEdit={() => setPhotoMode('edit')} /></div>}
-        {selectedPhoto && <div className="action-line"><Button onClick={() => setPhotoMode('edit')}>Edit</Button>
+        {selectedPhoto && <div className="action-line"><Button onClick={() => setPhotoMode('edit')}>{t("Edit")}</Button>
           {selectedPhoto.kind === 'observation' && <Button disabled={!canEdit || !selectedPhoto.map_matches || !selectedPhoto.available} onClick={() => {
             const pose = selectedPhoto.base_pose; setGoalText([String(pose.x_m), String(pose.y_m), String(pose.yaw_rad * 180 / Math.PI)]);
-          }}>View point</Button>}
+          }}>{t("View point")}</Button>}
           {selectedItem?.station_status === 'ready' && <Button disabled={!canEdit} onClick={() => {
             const base = stations[selectedItem.station_link!.name]?.base;
             if (base) setGoalText([String(base.x_m), String(base.y_m), String(base.yaw_deg)]);
-          }}>Approach</Button>}
+          }}>{t("Approach")}</Button>}
         </div>}
-        <span className="subheading">{state?.demo === false ? 'POSE · ROS ESTIMATE' : 'POSE · DEMO'}</span>
-        <output className="pose-readout" aria-label={state?.demo === false ? 'ROS map-frame pose; nominal chassis outline' : 'Simulated map-frame pose'}>
+        <span className="subheading">{state?.demo === false ? t("POSE · ROS ESTIMATE") : t("POSE · DEMO")}</span>
+        <output className="pose-readout" aria-label={state?.demo === false ? t("ROS map-frame pose; nominal chassis outline") : t("Simulated map-frame pose")}>
           <span>X <b>{navigation?.pose?.x_m.toFixed(2) ?? '—'}</b> m</span>
           <span>Y <b>{navigation?.pose?.y_m.toFixed(2) ?? '—'}</b> m</span>
           <span>θ <b>{navigation?.pose ? (navigation.pose.yaw_rad * 180 / Math.PI).toFixed(0) : '—'}</b>°</span>
         </output>
-        <span className="subheading">GOAL</span>
+        <span className="subheading">{t("GOAL")}</span>
         <div className="goal-inputs">{['X (m)', 'Y (m)', 'θ (°)'].map((label, i) => <label key={label}>{label}<input type="number" step={i === 2 ? '5' : '.05'}
-          min={i === 2 ? -180 : undefined} max={i === 2 ? 180 : undefined} placeholder={i === 2 ? '0' : 'Map click'} value={goalText[i]}
+          min={i === 2 ? -180 : undefined} max={i === 2 ? 180 : undefined} placeholder={i === 2 ? '0' : t("Map click")} value={goalText[i]}
           disabled={!canLayout || busy} onChange={e => setGoalText(old => old.map((v, n) => n === i ? e.target.value : v))} /></label>)}</div>
         <div className="action-line">{state?.demo ? <Button variant="default" className="button-simulate" disabled={!canEdit || !goalValid || !costmapReady || busy}
-          onClick={() => void simulationCommand('navigate')}><Play size={16} /> Simulate</Button> : <>
-          <Button variant="default" disabled={goReasons.length > 0} title={goReasons.join('; ')} onClick={() => void simulationCommand('navigate')}><Crosshair size={16} /> Go</Button>
+          onClick={() => void simulationCommand('navigate')}><Play size={16} /> {t("Simulate")}</Button> : <>
+          <Button variant="default" disabled={goReasons.length > 0} title={goReasons.join('; ')} onClick={() => void simulationCommand('navigate')}><Crosshair size={16} /> {t("Go")}</Button>
           <Button variant="default" disabled={fetchReasons.length > 0} title={fetchReasons.join('; ')}
-            onClick={() => void hardwareCommand('fetch', { item_id: selectedItemId, index_revision: photos?.revision })}><Hand size={16} /> Fetch</Button>
+            onClick={() => void hardwareCommand('fetch', { item_id: selectedItemId, index_revision: photos?.revision })}><Hand size={16} /> {t("Fetch")}</Button>
           </>}
-          <Button disabled={!connected || state?.phase === 'idle'} onClick={() => void simulationCommand('cancel')}>Cancel</Button></div>
-        {state?.demo === false && (goReasons.length > 0 || fetchReasons.length > 0) && <details className="control-details"><summary>Motion requirements</summary><div className="muted">
-          {goReasons.length > 0 && <p>Go: {goReasons.join('; ')}.</p>}
-          {fetchReasons.length > 0 && <p>Fetch: {fetchReasons.join('; ')}.</p>}
+          <Button disabled={!connected || state?.phase === 'idle'} onClick={() => void simulationCommand('cancel')}>{t("Cancel")}</Button></div>
+        {state?.demo === false && (goReasons.length > 0 || fetchReasons.length > 0) && <details className="control-details"><summary>{t("Motion requirements")}</summary><div className="muted">
+          {goReasons.length > 0 && <p>{t("Go:")} {goReasons.join('; ')}.</p>}
+          {fetchReasons.length > 0 && <p>{t("Fetch:")} {fetchReasons.join('; ')}.</p>}
         </div></details>}
         <div className="section-divider" />
-        <span className="subheading">NO-GO ZONES</span>
+        <span className="subheading">{t("NO-GO ZONES")}</span>
         <div className="zone-list">{zones?.zones.length ? zones.zones.map((zone, i) => <button key={zone.id}
           className={`zone-row ${selected === zone.id ? 'selected' : ''}`} onClick={() => { setSelected(zone.id); setDrawing(false); setDraft([]); }}>
-          <Square size={14} /> Zone {i + 1}<span className="row-end">{selected === zone.id ? 'Selected' : ''}</span>
-        </button>) : <span className="muted">None</span>}</div>
-        <span className="muted enforcement">{state?.demo === false ? costmapReady ? 'ROS global + local no-go applied' : 'ROS no-go enforcement pending' : costmapReady ? 'Demo costmap applied' : 'Costmap pending'}</span>
+          <Square size={14} /> {t("Zone")} {i + 1}<span className="row-end">{selected === zone.id ? t("Selected") : ''}</span>
+        </button>) : <span className="muted">{t("None")}</span>}</div>
+        <span className="muted enforcement">{state?.demo === false ? costmapReady ? t("ROS global + local no-go applied") : t("ROS no-go enforcement pending") : costmapReady ? t("Demo costmap applied") : t("Costmap pending")}</span>
         {state?.demo === false && <HardwareControls skipBaseAlign={skipBaseAlign} onSkipBaseAlign={setSkipBaseAlign} stations={stations} state={state.hardware} connected={connected} goal={goal} command={hardwareCommand} hold={input => { held.current = input; }} stop={() => void stop()} />}
         <FetchTest metric={state?.llm?.model.startsWith('codex-local/')} connected={connected} editable={canEdit && !busy} turnEnabled={state?.demo === false && Boolean(state?.hardware?.localized)} itemId={selectedItemId} itemName={selectedItem?.name}
           indexRevision={photos?.revision} graspZ={selectedItem?.grasp_z_mm} holdingItemId={state?.hardware?.grasp_test_item_id}
           graspToggleAvailable={state?.hardware?.grasp_test_toggle_available} command={hardwareCommand} stop={() => void stop()} onLog={log}
           reasons={[
-            ...(!connected ? ['Reconnect to the robot'] : state?.phase !== 'idle' ? [`Robot busy (${state?.phase}); wait for completion`] : busy ? ['Wait for the current operation'] : []),
-            ...(state?.demo !== false ? ['Live hardware required'] : []),
-            ...(!state?.hardware?.arm_homed ? ['Home arm, or confirm already homed'] : []),
-            ...(state?.llm?.status !== 'configured' ? ['LLM not configured'] : []),
-            ...(!selectedItem?.reference_photo_id ? ['Select an item with an uploaded reference photo'] : []),
-            ...(!selectedItem?.grasp_goal_ready ? ['Save the arm calibration GOAL'] : []),
+            ...(!connected ? [t("Reconnect to the robot")] : state?.phase !== 'idle' ? [`${t('Robot busy; wait for completion')} (${state?.phase})`] : busy ? [t("Wait for the current operation")] : []),
+            ...(state?.demo !== false ? [t("Live hardware required")] : []),
+            ...(!state?.hardware?.arm_homed ? [t("Home arm, or confirm already homed")] : []),
+            ...(state?.llm?.status !== 'configured' ? [t("LLM not configured")] : []),
+            ...(!selectedItem?.reference_photo_id ? [t("Select an item with an uploaded reference photo")] : []),
+            ...(!selectedItem?.grasp_goal_ready ? [t("Save the arm calibration GOAL")] : []),
           ]} />
-        <section className="fetch-test" aria-label="Slow approach test">
-          <div className="section-divider" /><h3 className="subheading">SLOW APPROACH TEST</h3>
+        <section className="fetch-test" aria-label={t("Slow approach test")}>
+          <div className="section-divider" /><h3 className="subheading">{t("SLOW APPROACH TEST")}</h3>
           {selectedItem && <span className="muted">{selectedItem.name}</span>}
           <div className="action-line">
-            <Button disabled={approachReasons.length > 0} title={approachReasons.join('; ') || 'Observe and slowly approach the selected item. Stops before grasping.'}
+            <Button disabled={approachReasons.length > 0} title={approachReasons.join('; ') || t("Observe and slowly approach the selected item. Stops before grasping.")}
               onClick={() => void hardwareCommand('approach_item', {
                 item_id: selectedItemId, index_revision: photos?.revision,
-              })}>APPROACH</Button>
+              })}>{t("APPROACH")}</Button>
           </div>
           {approachReasons.length > 0 && <span className="muted">{approachReasons.join('; ')}</span>}
         </section>
@@ -667,11 +670,11 @@ export function App() {
         photo={photoMode !== 'import' ? selectedPhoto : null} autoDescribe={photoMode === 'uploaded'}
         index={photos} stations={stations} enabled={canEditPhotos}
         heightCaptureEnabled={state?.phase === 'teleop' || (state?.phase === 'idle' && Boolean(state?.hardware?.arm_homed))}
-        goalCaptureReason={!connected ? 'Reconnect to the robot.'
+        goalCaptureReason={!connected ? t("Reconnect to the robot.")
           : state?.phase === 'teleop' ? ''
-          : state?.phase === 'fault' ? 'In OPERATE, verify stopped hardware and clear the fault, then confirm Already homed.'
-          : state?.phase !== 'idle' ? 'Finish or stop the current action before recording.'
-          : !state?.hardware?.arm_available ? 'P340 feedback unavailable; reconnect the arm.' : ''}
+          : state?.phase === 'fault' ? t("In OPERATE, verify stopped hardware and clear the fault, then confirm Already homed.")
+          : state?.phase !== 'idle' ? t("Finish or stop the current action before recording.")
+          : !state?.hardware?.arm_available ? t("P340 feedback unavailable; reconnect the arm.") : ''}
         onCaptureGoal={captureGraspGoal} onClose={() => setPhotoMode(null)} onChange={photoChanged} onBusy={setBusy} onStop={() => void stop()} onLog={log} />}</div>,
         state?.demo === false && <StopRecovery state={state.hardware} connected={connected} command={hardwareCommand} />)}
       {panel('llm', <LLMTurns connected={connected} onLog={log} toolbar={llmToolbar} />, <span ref={setLlmToolbar} />)}
@@ -682,9 +685,9 @@ export function App() {
         return <button key={`${seam.axis}:${seam.before.join(',')}:${seam.after.join(',')}`}
           className={`panel-divider ${vertical ? 'vertical' : 'horizontal'}`} role="separator"
           aria-orientation={vertical ? 'vertical' : 'horizontal'}
-          aria-label={`Resize ${seam.before.map(id => names[id]).join(' / ')} and ${seam.after.map(id => names[id]).join(' / ')}`}
+          aria-label={`Resize ${seam.before.map(id => t(names[id])).join(' / ')} and ${seam.after.map(id => t(names[id])).join(' / ')}`}
           aria-valuenow={seam.position} aria-valuemin={0} aria-valuemax={vertical ? gridSize.columns : Math.max(...layout.map(t => t.y + t.h))}
-          disabled={!canResize} title={canResize ? 'Drag to resize adjacent panels' : 'Resize unavailable while offline or navigating'}
+          disabled={!canResize} title={canResize ? t("Drag to resize adjacent panels") : t("Resize unavailable while offline or navigating")}
           style={vertical ? { left: `calc(${seam.position / gridSize.columns * 100}% - 4px)`, top: seam.start * gridSize.cellHeight + 4,
             height: (seam.end - seam.start) * gridSize.cellHeight - 8 } :
             { top: seam.position * gridSize.cellHeight - 4, left: `calc(${seam.start / gridSize.columns * 100}% + 4px)`,
@@ -704,61 +707,57 @@ export function App() {
     </div>
     <Dialog.Root open={resetMapOpen} onOpenChange={open => { if (!busy) setResetMapOpen(open); }}>
       <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="settings-dialog">
-        <header className="dialog-header"><Dialog.Title>Reset map and rebuild?</Dialog.Title></header>
-        <div className="settings-body"><Dialog.Description>
-          Clear the current map, no-go zones and taught stations, then start live SLAM from fresh scans.
-          Old map data is archived for recovery. Photos stay, but old map positions and station links become invalid.
-          Keep the robot stopped during reset. Verify the new map pose before driving.
-        </Dialog.Description>{error && <p role="alert">{error}</p>}</div>
-        <footer className="dialog-footer"><Button disabled={busy} onClick={() => setResetMapOpen(false)}>Cancel</Button>
+        <header className="dialog-header"><Dialog.Title>{t("Reset map and rebuild?")}</Dialog.Title></header>
+        <div className="settings-body"><Dialog.Description> {t("Clear the current map, no-go zones and taught stations, then start live SLAM from fresh scans. Old map data is archived for recovery. Photos stay, but old map positions and station links become invalid. Keep the robot stopped during reset. Verify the new map pose before driving.")} </Dialog.Description>{error && <p role="alert">{error}</p>}</div>
+        <footer className="dialog-footer"><Button disabled={busy} onClick={() => setResetMapOpen(false)}>{t("Cancel")}</Button>
           <Button variant="danger" disabled={!canEdit || busy} onClick={async () => {
             setBusy(true);
             try { await hardwareCommand('reset_map', { confirmed: true }); setResetMapOpen(false); }
             catch { /* Keep the confirmation open with the reported error. */ }
             finally { setBusy(false); }
-          }}>{busy ? 'Resetting…' : 'Reset and start live mapping'}</Button></footer>
+          }}>{busy ? t("Resetting…") : t("Reset and start live mapping")}</Button></footer>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
     <Dialog.Root open={settingsOpen} onOpenChange={setSettingsOpen}>
       <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="settings-dialog">
-        <header className="dialog-header"><Dialog.Title>SETTINGS</Dialog.Title><Dialog.Close asChild><Button variant="ghost" className="icon" aria-label="Close settings"><X size={18} /></Button></Dialog.Close></header>
-        <Dialog.Description className="sr-only">Map display and workspace settings</Dialog.Description>
+        <header className="dialog-header"><Dialog.Title>{t("SETTINGS")}</Dialog.Title><Dialog.Close asChild><Button variant="ghost" className="icon" aria-label={t("Close settings")}><X size={18} /></Button></Dialog.Close></header>
+        <Dialog.Description className="sr-only">{t("Map display and workspace settings")}</Dialog.Description>
         <div className="settings-body">
-          <span className="subheading">LLM</span><span className="muted">{settingsDraft.llm_model.startsWith('codex-local/') ? 'Local Codex · ChatGPT plan' : settingsDraft.llm_model.startsWith('openai/') ? 'OpenAI API' : 'OpenRouter'} · {state?.llm?.status ?? 'Loading…'}</span>
-          <label className="setting-row">Model<select value={settingsDraft.llm_model} disabled={!canEdit || !savedSettings || busy} onChange={event => {
+          <span className="subheading">LLM</span><span className="muted">{settingsDraft.llm_model.startsWith('codex-local/') ? t("Local Codex · ChatGPT plan") : settingsDraft.llm_model.startsWith('openai/') ? 'OpenAI API' : 'OpenRouter'} · {t(state?.llm?.status ?? 'Loading…')}</span>
+          <label className="setting-row">{t("Model")}<select value={settingsDraft.llm_model} disabled={!canEdit || !savedSettings || busy} onChange={event => {
             const model = savedSettings?.llm_models.find(m => m.id === event.target.value);
             if (model) updateSetting({ ...settingsDraft, llm_model: model.id, reasoning_effort: model.efforts.includes(settingsDraft.reasoning_effort) ? settingsDraft.reasoning_effort : model.efforts[0] });
           }}>{savedSettings?.llm_models.map(model => <option value={model.id} key={model.id}>{model.name}</option>)}</select></label>
-          <label className="setting-row">Thinking<select value={settingsDraft.reasoning_effort} disabled={!canEdit || !savedSettings || busy}
+          <label className="setting-row">{t("Thinking")}<select value={settingsDraft.reasoning_effort} disabled={!canEdit || !savedSettings || busy}
             onChange={event => updateSetting({ ...settingsDraft, reasoning_effort: event.target.value })}>
-            {savedSettings?.llm_models.find(model => model.id === settingsDraft.llm_model)?.efforts.map(effort => <option value={effort} key={effort}>{effort === 'off' ? 'Off' : effort[0].toUpperCase() + effort.slice(1)}</option>)}
+            {savedSettings?.llm_models.find(model => model.id === settingsDraft.llm_model)?.efforts.map(effort => <option value={effort} key={effort}>{effort === 'off' ? t("Off") : t(effort) === effort ? effort[0].toUpperCase() + effort.slice(1) : t(effort)}</option>)}
           </select></label>
-          <label className="setting-row">Fast mode<input type="checkbox" checked={settingsDraft.fast_mode}
+          <label className="setting-row">{t("Fast mode")}<input type="checkbox" checked={settingsDraft.fast_mode}
             disabled={!canEdit || !savedSettings || busy || !settingsDraft.llm_model.startsWith('codex-local/')}
             onChange={event => updateSetting({ ...settingsDraft, fast_mode: event.target.checked })} /></label>
-          <span className="muted">Local Codex only · Faster responses, higher usage · Applies to the next task</span>
+          <span className="muted">{t("Local Codex only · Faster responses, higher usage · Applies to the next task")}</span>
           <div className="section-divider" />
-          <span className="subheading">MAP DISPLAY</span>
-          <label className="setting-row">Auto-align walls<input type="checkbox" checked={settingsDraft.auto_align} disabled={!canEdit}
+          <span className="subheading">{t("MAP DISPLAY")}</span>
+          <label className="setting-row">{t("Auto-align walls")}<input type="checkbox" checked={settingsDraft.auto_align} disabled={!canEdit}
             onChange={e => updateSetting({ ...settingsDraft, auto_align: e.target.checked })} /></label>
-          <label className="setting-row">Display angle (°)<input type="number" min="-180" max="180" step="1" value={angleText} aria-invalid={!angleValid}
+          <label className="setting-row">{t("Display angle (°)")}<input type="number" min="-180" max="180" step="1" value={angleText} aria-invalid={!angleValid}
             disabled={!canEdit || settingsDraft.auto_align} onChange={e => {
               setAngleText(e.target.value);
               const angle = Number(e.target.value); if (e.target.value.trim() !== '' && Number.isFinite(angle) && angle >= -180 && angle <= 180) updateSetting({ ...settingsDraft, manual_angle_deg: angle });
             }} /></label>
-          {packet && settingsDraft.auto_align && !packet.info.display.alignment_available && <span className="muted">Wall direction unavailable</span>}
-          <div className="save-state" role="status">{!angleValid ? 'Angle must be −180…180°' : saveError || (settingsSaving ? 'Saving…' : settingsDirty ? 'Unsaved' : savedSettings ? 'Saved' : 'Loading…')}
-            {saveError && <Button onClick={() => setSaveError('')} disabled={!canEdit}>Retry</Button>}</div>
-          <div className="section-divider" /><span className="subheading">WORKSPACE</span>
-          <label className="setting-row">Edit layout<input type="checkbox" checked={layoutEditing} disabled={!canLayout} onChange={e => setLayoutEditing(e.target.checked)} /></label>
-          {layout.map(widget => <div className="size-row" key={widget.id}><span>{names[widget.id!]}</span>
-            <label>W<input type="number" min="1" max={grid.current?.getColumn() ?? 24} value={widget.w} disabled={!canResize || !dividers(layout).some(s => s.axis === 'x' && (s.before.includes(widget.id) || s.after.includes(widget.id)))}
+          {packet && settingsDraft.auto_align && !packet.info.display.alignment_available && <span className="muted">{t("Wall direction unavailable")}</span>}
+          <div className="save-state" role="status">{!angleValid ? t("Angle must be −180…180°") : saveError || (settingsSaving ? t("Saving…") : settingsDirty ? t("Unsaved") : savedSettings ? t("Saved") : t("Loading…"))}
+            {saveError && <Button onClick={() => setSaveError('')} disabled={!canEdit}>{t("Retry")}</Button>}</div>
+          <div className="section-divider" /><span className="subheading">{t("WORKSPACE")}</span>
+          <label className="setting-row">{t("Edit layout")}<input type="checkbox" checked={layoutEditing} disabled={!canLayout} onChange={e => setLayoutEditing(e.target.checked)} /></label>
+          {layout.map(widget => <div className="size-row" key={widget.id}><span>{t(names[widget.id!])}</span>
+            <label>{t("W")}<input type="number" min="1" max={grid.current?.getColumn() ?? 24} value={widget.w} disabled={!canResize || !dividers(layout).some(s => s.axis === 'x' && (s.before.includes(widget.id) || s.after.includes(widget.id)))}
               onChange={e => resizePanel(widget.id!, 'w', Number(e.target.value))} /></label>
-            <label>H<input type="number" min={widget.minH} max="40" value={widget.h} disabled={!canResize || !dividers(layout).some(s => s.axis === 'y' && (s.before.includes(widget.id) || s.after.includes(widget.id)))}
+            <label>{t("H")}<input type="number" min={widget.minH} max="40" value={widget.h} disabled={!canResize || !dividers(layout).some(s => s.axis === 'y' && (s.before.includes(widget.id) || s.after.includes(widget.id)))}
               onChange={e => resizePanel(widget.id!, 'h', Number(e.target.value))} /></label></div>)}
-          <Button onClick={resetLayout} disabled={!canLayout}>Restore default layout</Button>{layoutError && <span role="alert" className="muted">{layoutError}</span>}
+          <Button onClick={resetLayout} disabled={!canLayout}>{t("Restore default layout")}</Button>{layoutError && <span role="alert" className="muted">{t(layoutError)}</span>}
         </div>
-        <footer className="dialog-footer"><span className="muted">{canEdit ? 'Auto-save' : connected ? 'Stop navigation to edit' : 'Offline'}</span><Button variant="danger" onClick={() => void stop()}>STOP</Button></footer>
+        <footer className="dialog-footer"><span className="muted">{canEdit ? t("Auto-save") : connected ? t("Stop navigation to edit") : t("Offline")}</span><Button variant="danger" onClick={() => void stop()}>{t("STOP")}</Button></footer>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
   </div>;

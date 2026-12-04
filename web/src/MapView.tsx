@@ -1,3 +1,4 @@
+import { useTranslation } from './language';
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { chassisOutline, latestMapObservation, mapFitBounds, rectangleCorners, toView, toWorld, type ItemLocation, type MapInfo, type Navigation, type Origin, type Photo, type Point, type Zone } from './mapGeometry';
@@ -11,6 +12,7 @@ export function MapView(props: {
   photos: Photo[]; selectedPhotoId: string | null; onPhoto: (id: string) => void;
   locations: ItemLocation[]; onLocation: (location: ItemLocation) => void;
 }) {
+  const t = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const latest = useRef(props);
@@ -138,7 +140,7 @@ export function MapView(props: {
       const marker = L.circleMarker(toView([photo.base_pose.x_m, photo.base_pose.y_m], props.info.display.origin),
         { radius: chosen ? 6 : 4, color: chosen ? 'var(--cyan-11)' : 'var(--gray-11)', weight: 1.5,
           fillOpacity: .12, dashArray: '2 2', bubblingMouseEvents: false }).addTo(group);
-      const label = document.createElement('span'); label.textContent = `Last observed · ${photo.camera_id} · ${new Date(photo.captured_at_s * 1000).toLocaleString()}${photo.source === 'simulation' ? ' · Demo' : ''}`;
+      const label = document.createElement('span'); label.textContent = `${t('Last observed')} · ${photo.camera_id} · ${new Date(photo.captured_at_s * 1000).toLocaleString()}${photo.source === 'simulation' ? ' · Demo' : ''}`;
       marker.bindTooltip(label).on('click', () => { if (!latest.current.drawing) latest.current.onPhoto(photo.id); });
       const element = marker.getElement();
       element?.setAttribute('tabindex', '0'); element?.setAttribute('role', 'button'); element?.setAttribute('aria-label', label.textContent);
@@ -146,7 +148,7 @@ export function MapView(props: {
         if ((event as KeyboardEvent).key === 'Enter' || (event as KeyboardEvent).key === ' ') { event.preventDefault(); if (!latest.current.drawing) latest.current.onPhoto(photo.id); }
       });
     }
-  }, [props.photos, props.selectedPhotoId, props.info]);
+  }, [props.photos, props.selectedPhotoId, props.info, t]);
 
   useEffect(() => {
     const group = itemPoints.current;
@@ -165,16 +167,16 @@ export function MapView(props: {
       const name = document.createElement('strong'); name.textContent = location.name;
       const image = document.createElement('img'); image.src = location.image_url; image.alt = `Observation of ${location.name}`;
       const coordinates = document.createElement('span'); coordinates.textContent = `X ${location.x_m.toFixed(2)} m · Y ${location.y_m.toFixed(2)} m`;
-      const detail = document.createElement('small'); detail.textContent = `Estimated ±${location.uncertainty_m.toFixed(2)} m · ${Math.round(location.confidence * 100)}% confidence`;
+      const detail = document.createElement('small'); detail.textContent = `${t('Estimated')} ±${location.uncertainty_m.toFixed(2)} m · ${Math.round(location.confidence * 100)}% ${t('confidence')}`;
       const time = document.createElement('small'); time.textContent = new Date(location.captured_at_s * 1000).toLocaleString();
-      const action = document.createElement('small'); action.textContent = 'Click to select a reachable approach for Go';
+      const action = document.createElement('small'); action.textContent = t("Click to select a reachable approach for Go");
       preview.append(name, image, coordinates, detail, time, action);
       marker.bindTooltip(preview, { direction: 'auto', opacity: 1, className: 'item-location-tooltip' })
         .on('click', () => { if (!latest.current.drawing) latest.current.onLocation(location); });
       marker.getElement()?.addEventListener('focus', () => marker.openTooltip());
       marker.getElement()?.addEventListener('blur', () => marker.closeTooltip());
     }
-  }, [props.locations, props.info]);
+  }, [props.locations, props.info, t]);
 
   useEffect(() => {
     preview.current?.remove();
@@ -185,7 +187,7 @@ export function MapView(props: {
     }
   }, [props.draft]);
 
-  return <div ref={host} className={`map-canvas ${props.drawing ? 'drawing' : ''}`} aria-label="Demo occupancy map" />;
+  return <div ref={host} className={`map-canvas ${props.drawing ? 'drawing' : ''}`} aria-label={t("Demo occupancy map")} />;
 }
 
 export { rectangleCorners };
