@@ -1,5 +1,7 @@
 # myAGV 起動メモ ─ 自分のPCから操作画面を開く
 
+[![Windows PCのブラウザから研究室のLANを通じて、myAGV上のWebUI、API、ROSに接続する構成](doc/diagrams/deployment.png)](doc/diagrams/deployment.excalidraw)
+
 ## 1．Windows PCに開発ツールを入れる（初回のみ）
 
 SSHで接続する前に、自分のWindows PCでPowerShellを開きます。手元でコードを取得・編集するために、次のコマンドを1行ずつ実行します。
@@ -19,6 +21,8 @@ git clone https://github.com/CatnyapC/myAGV.git
 ```
 
 ## 2．自分のPCからロボットに接続する
+
+[![WindowsのPowerShellからSSHで接続すると、同じ画面でmyAGVのLinuxコマンドを実行できる](doc/diagrams/ssh-terminals.png)](doc/diagrams/ssh-terminals.excalidraw)
 
 SSH（Secure Shell）は、ネットワーク越しにロボットに安全にログインして、手元のPCからロボット上のコマンドを実行するための仕組みです。
 
