@@ -49,6 +49,8 @@ Starting services does not home the arm or start a navigation task.
    base, arm and payload, enter it, tick the measurement checkbox, then **Record
    transport pose**. **Transport pose** later returns to those measured joints.
 
+For keyboard controls, see the [myAGV PI manual](doc/myAVG%20PI%20マニュアル.docx).
+
 Use the red **STOP** button to interrupt motion. Keep the physical stop accessible.
 If controls are disabled, read the displayed reason before continuing.
 
@@ -86,21 +88,23 @@ If hardware is unavailable, check power, USB/cameras and bridge logs. If TELEOP
 owns control, exit it before using WebUI motion. These commands do not configure
 automatic startup after reboot.
 
-## Other entry points
+## Configure the OpenRouter API key
 
-- [Robot setup and keyboard quick start](QUICKSTART.md)
-- [Hardware setup, safety and calibration](HARDWARE_WEBUI.md)
-- [Local simulation and model configuration](WEBUI.md)
-- [Combined keyboard control](TELEOP.md) · [Taught-station navigation](NAVIGATION.md)
-- [Test commands](tests/README.md)
-
-For the standalone direct-serial console (with other controllers stopped):
+Create a key in your [OpenRouter account](https://openrouter.ai/settings/keys).
+After connecting to the robot over SSH, run each command in Bash. Paste the key
+at the hidden prompt.
 
 ```bash
-uv run python command_control.py --list-ports
-uv run python command_control.py --p340-port /dev/ttyUSB0
+read -rsp 'OpenRouter API key: ' OPENROUTER_API_KEY
+printf '\n'
+export OPENROUTER_API_KEY
+pm2 restart myagv-api --update-env
+unset OPENROUTER_API_KEY
 ```
 
-Commands include `where`, `zero`, `reach X Y Z`, `coord Z VALUE`, `clamp`,
-`release`, `move forward 10 1`, `stop` and `quit`. Coordinates are millimeters.
-The first arm command homes automatically unless `--no-zero` is supplied.
+In **Settings → Model**, select **DeepSeek V4.1 Flash**. The LLM status
+`OpenRouter · configured` means the backend loaded the key. To check that it
+works, use **Resolve** with the name of a registered item.
+
+PM2 keeps the key in memory. Avoid `pm2 save` while the key is loaded because
+it writes the process environment to disk.
