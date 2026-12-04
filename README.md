@@ -1,5 +1,7 @@
 # myAGV + P340
 
+[日本語版](README.ja.md)
+
 WebUI for the myAGV chassis, P340 arm and gripper: live ROS map, cameras,
 manual movement, no-go zones, navigation and camera-guided Fetch.
 
