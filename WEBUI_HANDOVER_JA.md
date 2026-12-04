@@ -57,6 +57,10 @@ pm2 status
 
 ### 手元のPCで開発し、myAGVで更新する
 
+![Node.js上でViteが画面のソースコードをビルドし、WebUIの表示ファイルを作る](doc/diagrams/nodejs-intro.png)
+
+![uvが必要なライブラリを仮想環境にインストールし、Web APIの開発環境を整える](doc/diagrams/uv-intro.png)
+
 WebUIにはNode.js（npm付属）、Python APIの環境構築にはuvを使います。WindowsのPowerShellで必要な方をインストールします。
 
 ```powershell
