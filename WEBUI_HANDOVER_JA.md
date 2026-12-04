@@ -43,6 +43,11 @@ pm2 status
 
 ## 4．コードを変更するときの開発方法
 
+最初に、自分のGitHubアカウントでフォークを作ります（初回のみ）。
+
+1. [myAGVのリポジトリ](https://github.com/CatnyapC/myAGV)を開き、`Fork` → `Owner` で自分を選び、`Create fork` を押します。
+2. 自分のフォークで `Code` → `HTTPS` のURLをコピーします。以下のコマンドでは `FORK_URL` をそのURLに置き換えてください。[GitHub公式の手順（日本語・Windows）](https://docs.github.com/ja/pull-requests/how-tos/work-with-forks/fork-a-repo?platform=windows)
+
 開発方法は次の2通りです。
 
 | 方法 | 利点 | 注意点 |
@@ -59,12 +64,12 @@ winget install -e --id OpenJS.NodeJS.LTS
 winget install -e --id astral-sh.uv
 ```
 
-1. PCで編集・テストし、変更をコミットしてプッシュします。
-2. 機体を停止し、SSH先の `~/myAGV` で同じブランチの変更を `git pull --ff-only` で取り込みます。[ビルドと再起動の手順](README.ja.md#ロボットの-webui-を起動更新する)
+1. 初回はPCで `git clone FORK_URL` を実行します。クローンしたフォルダーで編集・テストし、変更をコミットして `git push` します。
+2. 機体を停止し、SSH先の `~/myAGV` で`git pull --ff-only FORK_URL main` を実行し、自分のフォークの変更を取り込みます。[ビルドと再起動の手順](README.ja.md#ロボットの-webui-を起動更新する)
 
 ### VS CodeのRemote - SSHで開発する
 
-PCのVS Codeに `Remote - SSH` 拡張機能を入れ、接続先に `er@172.28.13.26` を指定して、機体上の `~/myAGV` を開きます。編集画面はPCに表示されますが、ファイルの保存先とターミナルの実行先はどちらもmyAGVです。
+PCのVS Codeに `Remote - SSH` 拡張機能を入れ、接続先に `er@172.28.13.26` を指定して、機体上の `~/myAGV` を開きます。編集画面はPCに表示されますが、ファイルの保存先とターミナルの実行先はどちらもmyAGVです。変更を共有するときは、機体上でコミットし、自分のGitHubアカウントで `git push FORK_URL HEAD:main` を実行します。
 
 ![PC上のVS CodeがSSH経由で機体上のVS Code Serverに接続し、ソースコードと端末を操作する仕組み](doc/diagrams/vscode-remote-ssh.png)
 
