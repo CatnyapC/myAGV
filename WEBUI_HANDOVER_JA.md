@@ -68,8 +68,25 @@ winget install -e --id OpenJS.NodeJS.LTS
 winget install -e --id astral-sh.uv
 ```
 
-1. 初回はPCで `git clone FORK_URL` を実行します。クローンしたフォルダーで編集・テストし、変更をコミットして `git push` します。
-2. 機体を停止し、SSH先の `~/myAGV` で`git pull --ff-only FORK_URL main` を実行し、自分のフォークの変更を取り込みます。[ビルドと再起動の手順](README.ja.md#ロボットの-webui-を起動更新する)
+![PCでコードを編集・コミットし、自分のフォークへpush。myAGVでpullしてサービスを再起動する流れ](doc/diagrams/local-development.png)
+
+**手元のPC**　初回は `git clone FORK_URL` で取得します。クローンしたフォルダーの `main` で編集・テストし、`FILE` を変更したファイル名に置き換えて実行します。
+
+```powershell
+git add -- FILE
+git commit -m "変更内容"
+git push origin main
+```
+
+**myAGV**　機体を停止し、PCから `ssh er@172.28.13.26` で接続します。WebUIとAPIを更新する例です。
+
+```sh
+cd ~/myAGV
+git pull --ff-only FORK_URL main && pm2 restart myagv-web myagv-api
+pm2 status
+```
+
+依存関係も変更した場合は、再起動前に[日本語READMEの更新手順](README.ja.md#ロボットの-webui-を起動更新する)に従ってください。
 
 ### VS CodeのRemote - SSHで開発する
 
