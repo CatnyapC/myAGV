@@ -11,6 +11,7 @@ SSHで接続する前に、自分のWindows PCでPowerShellを開きます。手
 | Git | プロジェクトのコードを自分のPCに取得し、変更履歴を管理します。 | `winget install -e --id Git.Git` |
 | uv | Web APIの開発に使うPython環境とライブラリをそろえます。 | `winget install -e --id astral-sh.uv` |
 | Node.js と npm | 操作画面の開発に使います。Node.jsに付属するnpmでライブラリを入れ、画面をビルドします。 | `winget install -e --id OpenJS.NodeJS.LTS` |
+| PM2（ローカル開発用・任意） | Windows上のプロセスを管理します。Node.jsを入れた後、PowerShellを開き直して実行します。 | `npm.cmd install -g pm2` |
 
 インストール後、PowerShellを開き直し、`git --version`、`uv --version`、`node --version`、`npm.cmd --version` で確認します。
 
@@ -36,7 +37,7 @@ ssh er@172.28.13.26
 
 ## 3．設定済みの機体で起動状態を確認する
 
-ログイン後、このターミナルで入力するコマンドはロボット上で実行されます。
+ログイン後、このターミナルで入力するコマンドはロボット上で実行されます。ここでの `pm2 status` は、ロボット側のPM2が管理しているサービスを表示します。
 
 ```sh
 pm2 status
