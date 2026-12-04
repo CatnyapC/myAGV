@@ -18,22 +18,20 @@ ssh er@172.28.13.26
 
 ## 2．設定済みの機体で起動状態を確認する
 
-ログイン後、このターミナルで入力するコマンドはロボット上で実行されます。
+ロボット上では、PM2が5つのサービスを管理しています。SSHでログインしたら、次のコマンドで状態を確認します。
 
 ```sh
 pm2 status
 ```
 
-`myagv-ros`、`myagv-localization`、`myagv-bridge`、`myagv-api`、`myagv-web` がすべて `online` なら、**手順3**で操作画面を開きます。設定済みでサービスが停止している場合は、車体と実行中のタスクが停止していることを確認し、付属の操作画面やキーボード操作プログラムを閉じてから、次のコマンドでサービスを起動します。
+![myAGV上のPM2が管理する5つのサービス：myagv-ros、myagv-localization、myagv-bridge、myagv-api、myagv-web](doc/diagrams/pm2-services.png)
 
-```sh
-cd ~/myAGV
-pm2 startOrRestart ecosystem.robot.config.cjs
-MYAGV_HARDWARE_DIR="$HOME/myAGV/web_runtime/ros" \
-MYAGV_WEB_ORIGIN="http://172.28.13.26:5173" \
-pm2 startOrRestart ecosystem.config.cjs --only myagv-api,myagv-web --update-env
-pm2 status
-```
+5つとも `online` なら、手順3に進みます。起動や再起動の前に、車体とタスクが停止していることを確認し、ほかの操作プログラムを閉じてください。
+
+- 機体の再起動後に一覧が空なら、`pm2 resurrect` で保存済みのサービス一覧を復元します。
+- 一覧に `stopped` のサービスがあれば、名前を指定して再起動します。たとえば `myagv-web` なら `pm2 restart myagv-web` を実行します。
+
+もう一度 `pm2 status` を実行し、5つとも `online` になったことを確認します。保存済みの一覧がない場合や、復元後もサービスが足りない場合は、[日本語READMEの起動手順](README.ja.md#ロボットの-webui-を起動更新する)を参照してください。
 
 ## 3．自分のPCのブラウザで確認する
 
